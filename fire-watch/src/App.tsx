@@ -6,18 +6,18 @@ import { fetchFires, FireFetchError } from "./api/fires";
 import type { BoundingBox, DayRange, FireDetection } from "./types/fire";
 import "./App.css";
 
-// Target region: Bukidnon province, Northern Mindanao, Philippines — a
-// landlocked, heavily forested province where agricultural burning and
-// deforestation-linked fire activity are both relevant to monitor.
-const REGION_NAME = "Bukidnon, Philippines";
-const REGION_CENTER: [number, number] = [8.05, 125.05];
-const REGION_ZOOM = 9;
-const REGION_BBOX: BoundingBox = [124.4, 7.5, 125.6, 8.6]; // minLon, minLat, maxLon, maxLat
+// Initial camera position only — Bukidnon province, Northern Mindanao,
+// Philippines. The ACTUAL query area now tracks the live map viewport (see
+// `bbox` state below), so this is just where the map opens, not a fixed
+// monitoring boundary anymore.
+const INITIAL_CENTER: [number, number] = [8.05, 125.05];
+const INITIAL_ZOOM = 9;
 
 type Status = "loading" | "error" | "empty" | "ready";
 
 export default function App() {
   const [days, setDays] = useState<DayRange>(3);
+  const [bbox, setBbox] = useState<BoundingBox | null>(null);
   const [fires, setFires] = useState<FireDetection[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -25,11 +25,11 @@ export default function App() {
   const [reloadToken, setReloadToken] = useState(0);
 
   const loadFires = useCallback(
-    async (signal: AbortSignal) => {
+    async (currentBbox: BoundingBox, signal: AbortSignal) => {
       setStatus("loading");
       setErrorMessage(null);
       try {
-        const data = await fetchFires(REGION_BBOX, days, signal);
+        const data = await fetchFires(currentBbox, days, signal);
         if (signal.aborted) return;
         setFires(data);
         setStatus(data.length === 0 ? "empty" : "ready");
@@ -45,17 +45,18 @@ export default function App() {
   );
 
   useEffect(() => {
+    if (bbox === null) return;
     const controller = new AbortController();
-    loadFires(controller.signal);
+    loadFires(bbox, controller.signal);
     return () => controller.abort();
-  }, [loadFires, reloadToken]);
+  }, [loadFires, bbox, reloadToken]);
 
   return (
     <div className="fw-app">
-      <MapView center={REGION_CENTER} zoom={REGION_ZOOM} fires={fires} />
+      <MapView center={INITIAL_CENTER} zoom={INITIAL_ZOOM} fires={fires} onBoundsChange={setBbox} />
 
       <ControlPanel
-        regionName={REGION_NAME}
+        regionName="Current map view"
         days={days}
         onDaysChange={setDays}
         hotspotCount={fires.length}

@@ -1,6 +1,6 @@
 import type { DayRange } from "../types/fire";
 
-const DAY_OPTIONS: DayRange[] = [1, 3, 7];
+const DAY_OPTIONS: DayRange[] = [1, 3, 5];
 
 interface ControlPanelProps {
   regionName: string;

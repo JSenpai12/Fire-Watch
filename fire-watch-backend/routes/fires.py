@@ -8,7 +8,7 @@ router = APIRouter()
 @router.get("/fires", response_model=list[FireDetection])
 async def read_fires(
     bbox: str = Query(..., description="minLon,minLat,maxlon,maxLat"),
-    days: int = Query(..., ge=1, le=7),
+    days: int = Query(..., ge=1, le=5),
 ):
 
     try:
