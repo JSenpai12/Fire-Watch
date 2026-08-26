@@ -1,25 +1,40 @@
 import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
-import type { LatLngBounds, LatLngExpression } from "leaflet";
+import type { LatLngBounds, LatLngExpression, Map as LeafletMap } from "leaflet";
 import { useEffect, useRef } from "react";
 import type { BoundingBox, FireDetection } from "../types/fire";
 import { FireMarker } from "./FireMarker";
 
+// CartoDB Dark Matter — a muted dark basemap so warm fire markers stay the
+// clear focal point. No API key required for reasonable, attributed usage.
 const DARK_TILE_URL = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
 const DARK_TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
+// How long to wait after panning/zooming stops before refetching. Debounced
+// so a scroll-zoom gesture or a fast drag doesn't fire a dozen requests —
+// FIRMS enforces a 5000-transactions/10-minute cap on each MAP_KEY.
 const VIEWPORT_DEBOUNCE_MS = 450;
 
 function boundsToBbox(bounds: LatLngBounds): BoundingBox {
   return [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
 }
 
-function ViewportWatcher({ onBoundsChange }: { onBoundsChange: (bbox: BoundingBox) => void }) {
+/**
+ * Invisible helper component (renders nothing) that reports the map's
+ * current viewport — bbox AND zoom level — once on mount, and again after
+ * every pan/zoom gesture settles. Zoom is reported separately from bbox so
+ * the parent can decide whether the current zoom is even worth fetching for
+ * (see MIN_FETCH_ZOOM in App.tsx) before it has to look at the bbox at all.
+ */
+function ViewportWatcher({ onViewportChange }: { onViewportChange: (bbox: BoundingBox, zoom: number) => void }) {
   const map = useMap();
   const debounceRef = useRef<number | null>(null);
 
   useEffect(() => {
-    onBoundsChange(boundsToBbox(map.getBounds()));
+    // Report the real initial viewport once Leaflet has laid out the map,
+    // rather than relying on a hand-picked approximate bbox.
+    onViewportChange(boundsToBbox(map.getBounds()), map.getZoom());
+    // Only ever runs once, on mount — map instance is stable for the component's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -27,7 +42,7 @@ function ViewportWatcher({ onBoundsChange }: { onBoundsChange: (bbox: BoundingBo
     moveend: () => {
       if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
       debounceRef.current = window.setTimeout(() => {
-        onBoundsChange(boundsToBbox(map.getBounds()));
+        onViewportChange(boundsToBbox(map.getBounds()), map.getZoom());
       }, VIEWPORT_DEBOUNCE_MS);
     },
   });
@@ -39,12 +54,14 @@ interface MapViewProps {
   center: LatLngExpression;
   zoom: number;
   fires: FireDetection[];
-  onBoundsChange: (bbox: BoundingBox) => void;
+  onViewportChange: (bbox: BoundingBox, zoom: number) => void;
+  mapRef?: React.RefObject<LeafletMap>;
 }
 
-export function MapView({ center, zoom, fires, onBoundsChange }: MapViewProps) {
+export function MapView({ center, zoom, fires, onViewportChange, mapRef }: MapViewProps) {
   return (
     <MapContainer
+      ref={mapRef}
       center={center}
       zoom={zoom}
       minZoom={4}
@@ -52,10 +69,13 @@ export function MapView({ center, zoom, fires, onBoundsChange }: MapViewProps) {
       className="fw-map"
       preferCanvas
       attributionControl={true}
+      zoomControl={false}
     >
       <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTRIBUTION} subdomains="abcd" maxZoom={20} />
-      <ViewportWatcher onBoundsChange={onBoundsChange} />
+      <ViewportWatcher onViewportChange={onViewportChange} />
       {fires.map((fire, index) => (
+        // FIRMS detections don't carry a stable unique id, so key on the
+        // coordinate + acquisition time, which is unique in practice.
         <FireMarker key={`${fire.latitude}-${fire.longitude}-${fire.acq_date}-${fire.acq_time}-${index}`} fire={fire} />
       ))}
     </MapContainer>

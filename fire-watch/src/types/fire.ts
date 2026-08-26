@@ -19,7 +19,7 @@ export interface FireDetection {
 
 export type ConfidenceBucket = "low" | "nominal" | "high";
 
-export type DayRange = 1 | 3 | 7;
+export type DayRange = 1 | 3 | 5;
 
 export type BoundingBox = readonly [minLon: number, minLat: number, maxLon: number, maxLat: number];
 

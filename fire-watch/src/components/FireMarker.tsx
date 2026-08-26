@@ -28,6 +28,20 @@ function formatTime(fire: FireDetection): string {
   return `${date.toISOString().slice(0, 10)} · ${date.toISOString().slice(11, 16)} UTC`;
 }
 
+/** "2h ago", "5d ago", etc. — relative to the moment this renders. */
+function formatRelativeTime(fire: FireDetection): string {
+  const detectedAt = parseAcquiredAt(fire);
+  const diffMs = Date.now() - detectedAt.getTime();
+  const diffMinutes = Math.round(diffMs / 60_000);
+
+  if (diffMinutes < 1) return "just now";
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  const diffHours = Math.round(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.round(diffHours / 24);
+  return `${diffDays}d ago`;
+}
+
 interface FireMarkerProps {
   fire: FireDetection;
 }
@@ -57,7 +71,10 @@ export function FireMarker({ fire }: FireMarkerProps) {
           </div>
           <dl className="fw-popup-grid">
             <dt>Detected</dt>
-            <dd>{formatTime(fire)}</dd>
+            <dd>
+              {formatTime(fire)}
+              <span className="fw-popup-relative"> ({formatRelativeTime(fire)})</span>
+            </dd>
             <dt>Brightness</dt>
             <dd>{fire.brightness.toFixed(1)} K</dd>
             <dt>Radiative power</dt>
