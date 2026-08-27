@@ -13,6 +13,14 @@
   background: var(--fw-void);
 }
 
+/* Standard OSM tiles are light by default. Inverting them (dark <-> light,
+   then rotating hue back so blues/greens don't come out as oranges) fakes a
+   dark basemap without needing a paid/keyed tile provider. Scoped to the
+   tile pane only, so markers, popups, and controls keep their real colors. */
+.fw-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}
+
 /* Keep Leaflet's own chrome muted and consistent with the instrument-panel look */
 .leaflet-control-attribution {
   background: rgba(9, 12, 15, 0.6) !important;

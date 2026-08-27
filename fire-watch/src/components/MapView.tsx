@@ -1,14 +1,15 @@
-import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, ZoomControl, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngBounds, LatLngExpression, Map as LeafletMap } from "leaflet";
 import { useEffect, useRef } from "react";
 import type { BoundingBox, FireDetection } from "../types/fire";
 import { FireMarker } from "./FireMarker";
 
-// CartoDB Dark Matter — a muted dark basemap so warm fire markers stay the
-// clear focal point. No API key required for reasonable, attributed usage.
-const DARK_TILE_URL = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+// Wikimedia's "osm-intl" tiles — same OSM data as before, but rendered with
+// international/English place names instead of the local script or
+// language. Free, no API key or signup required.
+const DARK_TILE_URL = "https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}.png";
 const DARK_TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by <a href="https://wikimediafoundation.org/wiki/Maps_Terms_of_Use">Wikimedia</a>';
 
 // How long to wait after panning/zooming stops before refetching. Debounced
 // so a scroll-zoom gesture or a fast drag doesn't fire a dozen requests —
@@ -71,7 +72,8 @@ export function MapView({ center, zoom, fires, onViewportChange, mapRef }: MapVi
       attributionControl={true}
       zoomControl={false}
     >
-      <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTRIBUTION} subdomains="abcd" maxZoom={20} />
+      <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTRIBUTION} maxZoom={19} />
+      <ZoomControl position="bottomright" />
       <ViewportWatcher onViewportChange={onViewportChange} />
       {fires.map((fire, index) => (
         // FIRMS detections don't carry a stable unique id, so key on the
