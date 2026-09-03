@@ -1,10 +1,11 @@
+import { memo } from "react";
 import { CircleMarker, Popup } from "react-leaflet";
 import { type FireDetection, normalizeConfidence, parseAcquiredAt, type ConfidenceBucket } from "../types/fire";
 
 const CONFIDENCE_COLOR: Record<ConfidenceBucket, string> = {
-  low: "#f9d65c", // yellow
-  nominal: "#f4863a", // orange
-  high: "#e63946", // red
+  low: "#f9d65c",
+  nominal: "#f4863a",
+  high: "#e63946",
 };
 
 const CONFIDENCE_LABEL: Record<ConfidenceBucket, string> = {
@@ -13,12 +14,9 @@ const CONFIDENCE_LABEL: Record<ConfidenceBucket, string> = {
   high: "High",
 };
 
-/** Scale FRP (fire radiative power, MW) into a marker radius in pixels. */
 function radiusForFrp(frp: number): number {
   const MIN_RADIUS = 4;
   const MAX_RADIUS = 15;
-  // FRP is heavily right-skewed (a few very intense fires, many small ones),
-  // so compress the range with sqrt rather than a linear map.
   const scaled = Math.sqrt(Math.max(frp, 0)) * 1.6;
   return Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, scaled));
 }
@@ -28,7 +26,6 @@ function formatTime(fire: FireDetection): string {
   return `${date.toISOString().slice(0, 10)} · ${date.toISOString().slice(11, 16)} UTC`;
 }
 
-/** "2h ago", "5d ago", etc. — relative to the moment this renders. */
 function formatRelativeTime(fire: FireDetection): string {
   const detectedAt = parseAcquiredAt(fire);
   const diffMs = Date.now() - detectedAt.getTime();
@@ -46,7 +43,7 @@ interface FireMarkerProps {
   fire: FireDetection;
 }
 
-export function FireMarker({ fire }: FireMarkerProps) {
+function FireMarkerImpl({ fire }: FireMarkerProps) {
   const bucket = normalizeConfidence(fire.confidence);
   const color = CONFIDENCE_COLOR[bucket];
   const radius = radiusForFrp(fire.frp);
@@ -89,3 +86,24 @@ export function FireMarker({ fire }: FireMarkerProps) {
     </CircleMarker>
   );
 }
+
+// Fetches replace the whole `fires` array every time (new array reference,
+// even if the underlying detections are identical) — plain React.memo's
+// default shallow-compare would still see a "new" fire object each time.
+// This custom comparator checks the actual field values instead, so a
+// FireMarker whose real data hasn't changed skips re-rendering entirely.
+function areEqual(prev: FireMarkerProps, next: FireMarkerProps): boolean {
+  const a = prev.fire;
+  const b = next.fire;
+  return (
+    a.latitude === b.latitude &&
+    a.longitude === b.longitude &&
+    a.acq_date === b.acq_date &&
+    a.acq_time === b.acq_time &&
+    a.brightness === b.brightness &&
+    a.frp === b.frp &&
+    a.confidence === b.confidence
+  );
+}
+
+export const FireMarker = memo(FireMarkerImpl, areEqual);

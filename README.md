@@ -244,6 +244,19 @@ The project will be developed in roughly the following stages:
 
 ---
 
+## Performance notes
+
+- Fire markers are memoized (`React.memo` + value comparison) so repeated
+  fetches of unchanged data don't trigger a full re-render of every marker.
+- Marker `key`s are derived from the detection's own fields (lat/lon/date/
+  time/frp), not array index — this lets React recognize "the same fire"
+  across fetches instead of destroying and recreating every marker each time.
+- Above `HEATMAP_THRESHOLD` (500 detections, in `src/constants.ts`), the
+  map switches from individual markers to a density heatmap
+  (`leaflet.heat`) instead. Individual-marker rendering doesn't scale past
+  a few hundred points — this was confirmed directly at ~18,000 detections
+  in one viewport. Below the threshold, markers with popups behave as before.
+
 ## 🌱 Purpose
 
 Fire Watch is being developed as an **environmental science project** to explore how satellite data and software technologies can be combined to visualize and understand fire activity.

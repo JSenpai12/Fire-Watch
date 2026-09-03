@@ -4,11 +4,7 @@ import type { FireStats } from "../utils/fireStats";
 const DAY_OPTIONS: DayRange[] = [1, 3, 5];
 const CONFIDENCE_OPTIONS: ConfidenceBucket[] = ["low", "nominal", "high"];
 const CONFIDENCE_LABEL: Record<ConfidenceBucket, string> = { low: "Low", nominal: "Nominal", high: "High" };
-const CONFIDENCE_COLOR: Record<ConfidenceBucket, string> = {
-  low: "#f9d65c",
-  nominal: "#f4863a",
-  high: "#e63946",
-};
+const CONFIDENCE_COLOR: Record<ConfidenceBucket, string> = { low: "#f9d65c", nominal: "#f4863a", high: "#e63946" };
 
 type Status = "loading" | "error" | "empty" | "ready" | "zoomed-out";
 
@@ -27,6 +23,7 @@ interface ControlPanelProps {
   stats: FireStats | null;
   onExport: (format: "csv" | "geojson") => void;
   canExport: boolean;
+  isHeatmapMode: boolean;
 }
 
 export function ControlPanel({
@@ -44,6 +41,7 @@ export function ControlPanel({
   stats,
   onExport,
   canExport,
+  isHeatmapMode,
 }: ControlPanelProps) {
   return (
     <div className="fw-panel">
@@ -59,13 +57,7 @@ export function ControlPanel({
         <div className="fw-label">Detection window</div>
         <div className="fw-toggle-group" role="group" aria-label="Day range">
           {DAY_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className="fw-toggle"
-              data-active={option === days}
-              onClick={() => onDaysChange(option)}
-            >
+            <button key={option} type="button" className="fw-toggle" data-active={option === days} onClick={() => onDaysChange(option)}>
               {option}d
             </button>
           ))}
@@ -102,6 +94,9 @@ export function ControlPanel({
           <div className="fw-stat fw-stat-error">—</div>
         ) : (
           <div className="fw-stat">{hotspotCount.toLocaleString()}</div>
+        )}
+        {isHeatmapMode && status === "ready" && (
+          <div className="fw-heatmap-note">Showing density heatmap — zoom in to see individual detections</div>
         )}
       </div>
 
@@ -155,16 +150,11 @@ export function ControlPanel({
       {status === "zoomed-out" && (
         <div className="fw-alert fw-alert-quiet">
           <div className="fw-alert-title">Zoom in to view hotspots</div>
-          <p>
-            This view is too wide to scan efficiently. Zoom in past level {minFetchZoom} to load detections for this
-            area.
-          </p>
+          <p>This view is too wide to scan efficiently. Zoom in past level {minFetchZoom} to load detections for this area.</p>
         </div>
       )}
 
-      <div className="fw-panel-footer">
-        {lastUpdated ? <>Updated {lastUpdated.toISOString().slice(11, 19)} UTC</> : <>Not yet synced</>}
-      </div>
+      <div className="fw-panel-footer">{lastUpdated ? <>Updated {lastUpdated.toISOString().slice(11, 19)} UTC</> : <>Not yet synced</>}</div>
     </div>
   );
 }

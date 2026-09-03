@@ -8,24 +8,12 @@ import { fetchFires, FireFetchError } from "./api/fires";
 import { computeFireStats } from "./utils/fireStats";
 import { exportFires } from "./utils/export";
 import { normalizeConfidence, type BoundingBox, type ConfidenceBucket, type DayRange, type FireDetection } from "./types/fire";
+import { HEATMAP_THRESHOLD } from "./constants";
 import "./App.css";
 
-// Initial camera position only — Bukidnon province, Northern Mindanao,
-// Philippines. The ACTUAL query area now tracks the live map viewport (see
-// `bbox` state below), so this is just where the map opens, not a fixed
-// monitoring boundary anymore.
 const INITIAL_CENTER: [number, number] = [8.05, 125.05];
 const INITIAL_ZOOM = 9;
-
-// Below this zoom, a viewport can span an entire country or more — FIRMS
-// would return thousands of detections, which both risks burning through
-// the MAP_KEY's transaction quota and makes the map genuinely laggy to pan
-// around with that many markers rendered at once. Below this level we skip
-// fetching entirely and prompt the user to zoom in instead.
 const MIN_FETCH_ZOOM = 6;
-
-// Zoom level to fly to when the user picks a search result — roughly
-// province/region scale, matching the initial camera position.
 const SEARCH_FLY_ZOOM = 9;
 
 type Status = "loading" | "error" | "empty" | "ready" | "zoomed-out";
@@ -33,8 +21,6 @@ type Status = "loading" | "error" | "empty" | "ready" | "zoomed-out";
 export default function App() {
   const mapRef = useRef<LeafletMap>(null);
   const [days, setDays] = useState<DayRange>(3);
-  // Starts null until MapView reports the real initial viewport — avoids
-  // fetching against a hand-picked approximate bbox before the map lays out.
   const [bbox, setBbox] = useState<BoundingBox | null>(null);
   const [zoom, setZoom] = useState<number | null>(null);
   const [fires, setFires] = useState<FireDetection[]>([]);
@@ -69,15 +55,12 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (bbox === null || zoom === null) return; // map hasn't reported its viewport yet
-
+    if (bbox === null || zoom === null) return;
     if (zoom < MIN_FETCH_ZOOM) {
-      // Too zoomed out — don't fetch, don't keep stale markers on screen.
       setFires([]);
       setStatus("zoomed-out");
       return;
     }
-
     const controller = new AbortController();
     loadFires(bbox, controller.signal);
     return () => controller.abort();
@@ -92,8 +75,6 @@ export default function App() {
     setConfidenceFilter((prev) => ({ ...prev, [bucket]: !prev[bucket] }));
   }, []);
 
-  // Filtered view of the fetched fires — everything downstream (the map,
-  // the hotspot count, stats, export) works off this, not the raw fetch.
   const visibleFires = useMemo(
     () => fires.filter((fire) => confidenceFilter[normalizeConfidence(fire.confidence)]),
     [fires, confidenceFilter],
@@ -114,14 +95,7 @@ export default function App() {
 
   return (
     <div className="fw-app">
-      <MapView
-        center={INITIAL_CENTER}
-        zoom={INITIAL_ZOOM}
-        fires={visibleFires}
-        onViewportChange={handleViewportChange}
-        mapRef={mapRef}
-      />
-
+      <MapView center={INITIAL_CENTER} zoom={INITIAL_ZOOM} fires={visibleFires} onViewportChange={handleViewportChange} mapRef={mapRef} />
       <LocationSearch onSelectLocation={handleSelectLocation} />
       <ControlPanel
         regionName="Current map view"
@@ -138,8 +112,8 @@ export default function App() {
         stats={stats}
         onExport={handleExport}
         canExport={visibleFires.length > 0}
+        isHeatmapMode={visibleFires.length > HEATMAP_THRESHOLD}
       />
-
       <Legend />
     </div>
   );
