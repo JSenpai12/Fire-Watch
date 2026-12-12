@@ -5,7 +5,7 @@ from config import MAP_KEY
 from schemas.fire import FireDetection
 
 FIRMS_BASE_URL="https://firms.modaps.eosdis.nasa.gov/api/area/csv"
-SOURCE= "VIIRS_SNPP_NRT"
+SOURCE= "VIIRS_NOAA20_NRT"
 
 async def get_fires(bbox: str, days: int) -> list[FireDetection]:
     url = f"{FIRMS_BASE_URL}/{MAP_KEY}/{SOURCE}/{bbox}/{days}"

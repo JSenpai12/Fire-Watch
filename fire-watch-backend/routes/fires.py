@@ -13,7 +13,20 @@ async def read_fires(
 
     try:
         return await get_fires(bbox, days)
+
     except httpx.HTTPStatusError as e:
-        raise HTTPException(status_code=502, detail="FIRMS API returned an error") from e
+        print("NASA FIRMS HTTP error:", e.response.status_code)
+        print("NASA FIRMS response:", e.response.text[:500])
+
+        raise HTTPException(
+            status_code=502,
+            detail="FIRMS API returned an error"
+        ) from e
+
     except httpx.RequestError as e:
-        raise HTTPException(status_code=502, detail="Could not reach FIRMS API") from e
+        print("NASA FIRMS connection error:", str(e))
+
+        raise HTTPException(
+            status_code=502,
+            detail="Could not reach FIRMS API"
+        ) from e
