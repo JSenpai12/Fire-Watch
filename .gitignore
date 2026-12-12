@@ -1,11 +1,24 @@
-#frontend
-fire-watch/node_modules/
-fire-watch/dist/
+# Dependencies
+**/node_modules/
 
-#backend
-fire-watch-backend/venv/
-fire-watch-backend/__pycache__/
-fire-watch-backend/**/__pycache__/
-fire-watch-backend/.env
+# Build output
+**/dist/
 
+# Python virtual environments
+**/.venv/
+**/venv/
 
+# Python cache
+**/__pycache__/
+*.py[cod]
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Vercel
+.vercel/
