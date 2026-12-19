@@ -5,10 +5,9 @@ import type { BoundingBox, FireDetection } from "../types/fire";
 import { FireMarker } from "./FireMarker";
 import { HeatLayer } from "./HeatLayer";
 
-const DARK_TILE_URL = "https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}.png";
+const DARK_TILE_URL = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
 const DARK_TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by <a href="https://wikimediafoundation.org/wiki/Maps_Terms_of_Use">Wikimedia</a>';
-
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 const VIEWPORT_DEBOUNCE_MS = 700;
 
 import { HEATMAP_THRESHOLD } from "../constants";
@@ -59,7 +58,7 @@ export function MapView({ center, zoom, fires, onViewportChange, mapRef }: MapVi
       attributionControl={true}
       zoomControl={false}
     >
-      <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTRIBUTION} maxZoom={19} />
+      <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTRIBUTION} subdomains="abcd" maxZoom={19} />
       <ViewportWatcher onViewportChange={onViewportChange} />
       {fires.length > HEATMAP_THRESHOLD ? (
         <HeatLayer fires={fires} />
